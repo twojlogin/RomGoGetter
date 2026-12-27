@@ -21,7 +21,7 @@ RomGoGetter started as a 1G1R tool — pick the best regional variant of each ga
 ### Linux
 
 ```
-git clone https://github.com/shokoe/RomGoGetter
+git clone https://github.com/twojlogin/RomGoGetter.git
 cd RomGoGetter
 ./install.sh   # installs system deps (tkinter/aria2), creates .venv, installs pip deps
 ./start.sh     # runs in background (logs to logs/app.log)
@@ -32,7 +32,7 @@ cd RomGoGetter
 ### Windows
 
 ```
-git clone https://github.com/shokoe/RomGoGetter
+git clone https://github.com/twojlogin/RomGoGetter.git
 cd RomGoGetter
 pip install -r requirements.txt
 python RomGoGetter_v0.18.pyw
