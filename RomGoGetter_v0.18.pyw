@@ -8642,10 +8642,20 @@ class App:
                 names.append(v.get())
             except Exception:
                 pass
+        picked = False
         for name in names:
             if name:
-                self._auto_set_compat_emulator(name)
+                pl = name.lower()
+                for keyword, emulator in self._PLATFORM_TO_EMULATOR.items():
+                    if keyword in pl and emulator in COMPAT_SOURCES:
+                        self.compat_source.set(emulator)
+                        picked = True
+                        break
+            if picked:
                 break
+        if not picked and hasattr(self, 'lbl_compat_status'):
+            self.lbl_compat_status.config(
+                text='Brak automatycznego źródła zgodności dla tej platformy — wybierz emulator ręcznie.', fg=FG2)
         self._fetch_compat()
 
     def _compat_prepopulate(self):

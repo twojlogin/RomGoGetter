@@ -46,8 +46,16 @@ python RomGoGetter_v0.18.pyw
 
 1. **Setup**: wklej URL(e) archive.org / lolroms / Minerva albo ścieżkę lokalną w „Source URLs / Local Dirs”, ustaw folder docelowy, kliknij **GoGet!**
 2. **Selection**: wybierz tryb (np. `1G1R English only`), przejrzyj listę, ewentualnie dopasuj ręcznie.
-3. **Compatibility (opcjonalnie)**: wybierz emulator/konsolę, kliknij **Fetch Compatibility**, odznacz grupy poniżej progu, kliknij **Download**.
+3. **Compatibility (opcjonalnie)**: wybierz emulator/konsolę, kliknij **Fetch Compatibility** albo **Auto**, odznacz grupy poniżej progu, kliknij **Download**.
 4. **Download**: ustaw opcje i kliknij **Start**.
+
+## Zmiany w tym forku
+
+- Naprawa parsera lolroms dla nowego układu strony (m.in. GameCube).
+- Cache metadanych listingów lokalnie w `.cache/` (TTL 24h) + przycisk „Odśwież cache”.
+- Przycisk **Auto** w Compatibility + czytelniejsze nazwy platform (skróty + pełne nazwy).
+- Skrypty Linux: `install.sh`, `start.sh`, `stop.sh`, `status.sh` (`--help`).
+- Uszczelnienia: bezpieczne nazwy plików, guard `http/https`, blokada redirectów do hostów lokalnych/prywatnych.
 
 ---
 
