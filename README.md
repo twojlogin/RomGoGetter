@@ -56,6 +56,7 @@ python RomGoGetter_v0.18.pyw
 - Cache metadanych listingów lokalnie w `.cache/` (TTL 24h) + przycisk „Odśwież cache”.
 - Przycisk **Auto** w Compatibility + czytelniejsze nazwy platform (skróty + pełne nazwy).
 - Skrypty Linux: `install.sh`, `start.sh`, `stop.sh`, `status.sh` (`--help`).
+- Domyślny katalog `downloads/` + opcjonalny podfolder na źródło/platformę.
 - Uszczelnienia: bezpieczne nazwy plików, guard `http/https`, blokada redirectów do hostów lokalnych/prywatnych.
 
 ---
