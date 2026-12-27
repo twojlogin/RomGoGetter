@@ -2080,7 +2080,8 @@ class App:
 
         self.access      = tk.StringVar(value=self.settings.get('access',       ''))
         self.secret      = tk.StringVar(value=self.settings.get('secret',       ''))
-        self.dest_dir    = tk.StringVar(value=self.settings.get('dest_dir',     ''))
+        _default_dl = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'downloads')
+        self.dest_dir    = tk.StringVar(value=self.settings.get('dest_dir', _default_dl))
         self.local_source  = tk.StringVar(value=self.settings.get('local_source', ''))
         self.local_source.trace_add('write', lambda *_: setattr(self, '_local_source_cache', None))
         self.exclude_dir   = tk.StringVar(value=self.settings.get('exclude_dir', ''))
@@ -7812,7 +7813,12 @@ class App:
             self.ver_row.pack(fill='x', pady=(4, 0))
 
     def _get_dest_dir(self) -> str:
-        return self.dest_dir.get()
+        d = (self.dest_dir.get() or '').strip()
+        if not d:
+            d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'downloads')
+            self.dest_dir.set(d)
+        os.makedirs(d, exist_ok=True)
+        return d
 
     def _toggle_pause(self):
         self.dl_paused = not self.dl_paused
