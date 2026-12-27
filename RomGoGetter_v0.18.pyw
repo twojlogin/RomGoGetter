@@ -1207,8 +1207,14 @@ def fetch_lolroms_rss_filenames(url: str) -> tuple[list, str | None]:
             continue
         seen.add(fname)
         # convert to direct lolroms URL
-        # if link is already absolute lolroms url, keep it (cleaned)
+        # if link is already absolute lolroms url, keep it (cleaned) but validate host.
         if clean_link.lower().startswith('http://') or clean_link.lower().startswith('https://'):
+            p_link = _urlparse(clean_link)
+            if (p_link.scheme or '').lower() not in ('http', 'https') or _is_blocked_host(p_link.hostname or ''):
+                continue
+            host = (p_link.hostname or '').lower()
+            if host != 'lolroms.com' and not host.endswith('.lolroms.com') and not ('web.archive.org' in host and 'lolroms.com' in clean_link.lower()):
+                continue
             direct_url = clean_link
         else:
             direct_url = 'https://lolroms.com' + quote(clean_link, safe='/%:@!$&\'()*+,;=')
@@ -8200,6 +8206,14 @@ STATUSY KOMPATYBILNOŚCI
 
             self.register_stuck(slot, on_stuck)
             try:
+                from urllib.parse import urlparse as _urlparse
+                purl = _urlparse(url)
+                scheme = (purl.scheme or '').lower()
+                if scheme not in ('http', 'https'):
+                    raise ValueError(f"Unsupported URL scheme: {scheme!r}")
+                if _is_blocked_host(purl.hostname or ''):
+                    raise ValueError(f"Blocked local/private host: {purl.hostname!r}")
+
                 req_headers = dict(headers)
                 if is_lolroms_url(url):
                     req_headers.update({
