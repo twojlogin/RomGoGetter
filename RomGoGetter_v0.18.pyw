@@ -2082,6 +2082,7 @@ class App:
         self.secret      = tk.StringVar(value=self.settings.get('secret',       ''))
         _default_dl = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'downloads')
         self.dest_dir    = tk.StringVar(value=self.settings.get('dest_dir', _default_dl))
+        self.dest_subfolder = tk.BooleanVar(value=self.settings.get('dest_subfolder', True))
         self.local_source  = tk.StringVar(value=self.settings.get('local_source', ''))
         self.local_source.trace_add('write', lambda *_: setattr(self, '_local_source_cache', None))
         self.exclude_dir   = tk.StringVar(value=self.settings.get('exclude_dir', ''))
@@ -2308,6 +2309,7 @@ class App:
             'access':       self.access.get(),
             'secret':       self.secret.get(),
             'dest_dir':     self.dest_dir.get(),
+            'dest_subfolder': self.dest_subfolder.get(),
             'local_source': self.local_source.get(),
             'recursive_scan': self.recursive_scan.get(),
             'exclude_dir':   self.exclude_dir.get(),
@@ -2455,6 +2457,10 @@ class App:
         tk.Button(row3, text='Browse', bg=BG3, fg=FG, font=FONT,
                   relief='flat', padx=8,
                   command=self._browse_dest).pack(side='left')
+        tk.Checkbutton(dest_frame, text='Podfolder na źródło/platformę',
+                       variable=self.dest_subfolder, bg=BG, fg=FG2,
+                       selectcolor=BG2, activebackground=BG,
+                       font=FONT_SM).pack(anchor='w', pady=(4, 0))
 
         excl_frame = tk.LabelFrame(dirs_row, text=' Exclude Directory (already owned) ', bg=BG, fg='#4a9eff',
                                    font=FONT, padx=PAD, pady=PAD)
@@ -7817,6 +7823,14 @@ class App:
         if not d:
             d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'downloads')
             self.dest_dir.set(d)
+        if getattr(self, 'dest_subfolder', None) and self.dest_subfolder.get():
+            title = (getattr(self, 'page_title', None) or '').strip()
+            if title:
+                # sanitize folder name
+                safe = ''.join(ch for ch in title if ch not in '\\/:*?"<>|').strip().strip('.')
+                safe = re.sub(r'\s+', ' ', safe)[:120]
+                if safe:
+                    d = os.path.join(d, safe)
         os.makedirs(d, exist_ok=True)
         return d
 
