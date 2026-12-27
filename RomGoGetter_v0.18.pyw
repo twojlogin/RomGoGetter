@@ -5862,7 +5862,7 @@ class App:
             raw = self.url_text.get('1.0', 'end').splitlines()
         except Exception:
             return []
-        return [normalize_url(u.strip()) for u in raw if u.strip()]
+        return [u.strip() for u in raw if u.strip()]
 
     def _cache_age_text(self):
         urls = [u for u in self._get_source_urls() if u and not is_minerva_url(u)]
