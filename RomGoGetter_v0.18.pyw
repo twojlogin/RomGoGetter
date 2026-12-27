@@ -686,6 +686,33 @@ for manufacturer, systems in RA_SYSTEMS:
         RA_SYSTEM_DISPLAY.append(name)
 RA_SYSTEM_DISPLAY.sort()
 
+# Display label -> actual RA sheet console name (for matching)
+RA_SHEET_NAME = {
+    'NES / Famicom (NES)': 'NES/Famicom',
+    'Famicom Disk System (FDS)': 'Famicom Disk System',
+    'SNES / Super Famicom (SNES)': 'SNES/Super Famicom',
+    'Nintendo 64 (N64)': 'Nintendo 64',
+    'GameCube (GC)': 'GameCube',
+    'Game Boy (GB)': 'Game Boy',
+    'Game Boy Color (GBC)': 'Game Boy Color',
+    'Game Boy Advance (GBA)': 'Game Boy Advance',
+    'Nintendo DS (NDS/DS)': 'Nintendo DS',
+    'Nintendo DSi (DSi)': 'Nintendo DSi',
+    'PlayStation 1 (PS1/PSX)': 'PlayStation',
+    'PlayStation 2 (PS2)': 'PlayStation 2',
+    'PlayStation Portable (PSP)': 'PlayStation Portable',
+    'Master System (SMS)': 'Master System',
+    'Genesis / Mega Drive (GEN/MD)': 'Genesis/Mega Drive',
+    'Sega CD (SCD)': 'Sega CD',
+    'Dreamcast (DC)': 'Dreamcast',
+    'Game Gear (GG)': 'Game Gear',
+    'PC Engine / TurboGrafx-16 (PCE/TG16)': 'PC Engine/TurboGrafx-16',
+    'PC Engine CD / TurboGrafx-CD': 'PC Engine CD/TurboGrafx-CD',
+    'Neo Geo Pocket / Color (NGP/NGPC)': 'Neo Geo Pocket',
+    '3DO Interactive Multiplayer (3DO)': '3DO Interactive Multiplayer',
+    'WonderSwan / Color (WS/WSC)': 'WonderSwan',
+}
+
 
 
 def minerva_torrent_url(browse_url: str) -> str | None:
@@ -2908,8 +2935,8 @@ class App:
                     return ""
 
                 # Filter by console — exact match against sheet Console column
-                console_name = display  # display IS the exact sheet console name
-                self._debug(f"RA console: {console_name!r}")
+                console_name = RA_SHEET_NAME.get(display, display)
+                self._debug(f"RA console: {console_name!r} (display={display!r})")
                 matched_rows = []
                 for row in rows:
                     if _col(row, 'Console', 'System', 'Platform').strip() == console_name:
