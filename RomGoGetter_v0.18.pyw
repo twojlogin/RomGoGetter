@@ -542,6 +542,11 @@ def is_lolroms_url(url: str) -> bool:
     return 'lolroms.com' in u or ('web.archive.org' in u and 'lolroms.com' in u)
 
 
+def is_lolroms_rss_url(url: str) -> bool:
+    u = url.split('#')[0].lower().rstrip('/')
+    return 'lolroms.com' in u and (u.endswith('/rss.xml') or u.endswith('.rss') or '/rss' in u.split('lolroms.com', 1)[-1])
+
+
 def is_minerva_url(url: str) -> bool:
     u = url.strip()
     if 'minerva-archive.org' in u.lower():
@@ -1037,7 +1042,9 @@ def fetch_url_cached(url: str, access: str = None, secret: str = None) -> tuple[
         _url_fetch_cache[sig] = disk
         return disk
 
-    if is_lolroms_url(url):
+    if is_lolroms_rss_url(url):
+        result = fetch_lolroms_rss_filenames(url)
+    elif is_lolroms_url(url):
         result = fetch_lolroms_filenames(url)
     elif is_minerva_url(url):
         result = fetch_minerva_filenames(url)
@@ -1069,6 +1076,56 @@ def invalidate_url_cache(url: str = None):
             os.remove(_url_cache_path(url))
         except Exception:
             pass
+
+
+def fetch_lolroms_rss_filenames(url: str) -> tuple[list, str | None]:
+    """Fetch latest ROM entries from lolroms RSS feed."""
+    from urllib.parse import urlparse as _urlparse
+    purl = _urlparse(url)
+    scheme = (purl.scheme or '').lower()
+    if scheme not in ('http', 'https'):
+        raise ValueError(f"Unsupported URL scheme: {scheme!r}")
+    if _is_blocked_host(purl.hostname or ''):
+        raise ValueError(f"Blocked local/private host: {purl.hostname!r}")
+
+    req = urllib.request.Request(url, headers={
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept': 'application/rss+xml, application/xml;q=0.9, */*;q=0.8',
+    })
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = r.read()
+    try:
+        root = ET.fromstring(data)
+    except Exception as e:
+        raise ValueError(f"Invalid RSS XML: {e}")
+
+    results = []
+    seen = set()
+    for item in root.findall('.//item'):
+        title = (item.findtext('title') or '').strip()
+        link = (item.findtext('link') or '').strip()
+        if not link:
+            continue
+        # lolroms RSS links may end with .!qB (incomplete marker)
+        clean_link = link[:-4] if link.lower().endswith('.!qb') else link
+        # derive filename from link path
+        path = clean_link.split('#')[0]
+        fname = html.unescape(unquote(path.rstrip('/').split('/')[-1]))
+        if not fname and title:
+            fname = title
+        if not fname or '.' not in fname:
+            continue
+        if fname in seen:
+            continue
+        seen.add(fname)
+        # convert to direct lolroms URL
+        # if link is already absolute lolroms url, keep it (cleaned)
+        if clean_link.lower().startswith('http://') or clean_link.lower().startswith('https://'):
+            direct_url = clean_link
+        else:
+            direct_url = 'https://lolroms.com' + quote(clean_link, safe='/%:@!$&\'()*+,;=')
+        results.append((fname, '', direct_url))
+    return results, 'lolroms RSS (latest)'
 
 
 def fetch_lolroms_filenames(url: str) -> tuple[list, str | None]:
