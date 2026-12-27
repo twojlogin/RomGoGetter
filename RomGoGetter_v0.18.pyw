@@ -8506,6 +8506,29 @@ class App:
                     self.compat_source.set(emulator)
                 return
 
+    def _compat_auto(self):
+        """Try to auto-pick emulator from known platform and fetch compatibility."""
+        names = []
+        for attr in ('ss_platform_name', 'moby_platform_name'):
+            v = getattr(self, attr, None)
+            if v is not None:
+                try:
+                    names.append(v.get())
+                except Exception:
+                    pass
+        # also try platform_name var used in some flows
+        v = getattr(self, 'platform_name', None)
+        if v is not None:
+            try:
+                names.append(v.get())
+            except Exception:
+                pass
+        for name in names:
+            if name:
+                self._auto_set_compat_emulator(name)
+                break
+        self._fetch_compat()
+
     def _compat_prepopulate(self):
         """Fill the compat table with current selection (Not found) without re-fetching."""
         if not hasattr(self, 'compat_tree'):
@@ -8568,6 +8591,9 @@ class App:
                                           font=FONT_SM, relief='flat', padx=10,
                                           command=self._fetch_compat)
         self.btn_fetch_compat.pack(side='left')
+        tk.Button(ctrl, text='Auto', bg=BG3, fg=FG, font=FONT_SM,
+                  relief='flat', padx=8,
+                  command=self._compat_auto).pack(side='left', padx=(4, 0))
 
 
         self.lbl_compat_status = tk.Label(ctrl, text='', bg=BG, fg=YELLOW, font=FONT_SM)
