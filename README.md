@@ -42,6 +42,15 @@ python RomGoGetter_v0.18.pyw
 
 ---
 
+## Szybki start (PL)
+
+1. **Setup**: wklej URL(e) archive.org / lolroms / Minerva albo ścieżkę lokalną w „Source URLs / Local Dirs”, ustaw folder docelowy, kliknij **GoGet!**
+2. **Selection**: wybierz tryb (np. `1G1R English only`), przejrzyj listę, ewentualnie dopasuj ręcznie.
+3. **Compatibility (opcjonalnie)**: wybierz emulator/konsolę, kliknij **Fetch Compatibility**, odznacz grupy poniżej progu, kliknij **Download**.
+4. **Download**: ustaw opcje i kliknij **Start**.
+
+---
+
 ## Usage Examples
 
 ### Basic 1G1R download from archive.org
