@@ -52,6 +52,7 @@ python RomGoGetter_v0.18.pyw
 ## Zmiany w tym forku
 
 - Naprawa parsera lolroms dla nowego układu strony (m.in. GameCube).
+- Obsługa RSS lolroms (`https://lolroms.com/rss.xml`) jako źródła (najnowsze wpisy).
 - Cache metadanych listingów lokalnie w `.cache/` (TTL 24h) + przycisk „Odśwież cache”.
 - Przycisk **Auto** w Compatibility + czytelniejsze nazwy platform (skróty + pełne nazwy).
 - Skrypty Linux: `install.sh`, `start.sh`, `stop.sh`, `status.sh` (`--help`).
