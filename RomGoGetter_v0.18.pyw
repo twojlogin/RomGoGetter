@@ -2136,11 +2136,13 @@ class App:
         self.tab_analysis = tk.Frame(self.nb, bg=BG)
         self.tab_compat   = tk.Frame(self.nb, bg=BG)
         self.tab_download = tk.Frame(self.nb, bg=BG)
+        self.tab_help     = tk.Frame(self.nb, bg=BG)
 
         self.nb.add(self.tab_setup,    text='  Setup  ')
         self.nb.add(self.tab_analysis, text='  Selection  ')
         self.nb.add(self.tab_compat,   text='  Compatibility  ')
         self.nb.add(self.tab_download, text='  Download  ')
+        self.nb.add(self.tab_help,     text='  Help  ')
 
         # ── Persistent debug log — pack BEFORE notebook so it anchors to bottom ─
         debug_frame = tk.LabelFrame(self.root, text=' Debug Log ', bg=BG, fg=FG2,
@@ -2244,6 +2246,7 @@ class App:
         self._build_analysis()
         self._build_compat()
         self._build_download()
+        self._build_help()
 
         # Show the correct mode panel (RA Top / DAT) for the saved mode on startup
         self._on_mode_change()
@@ -6678,8 +6681,8 @@ class App:
 
         owned_count = sum(1 for iid, (_, tag) in self._all_tree_items.items() if tag == 'locally_owned')
         excl_dir_set = bool(self.exclude_dir.get().strip())
-        self._make_card(self.card_frame, 'Total Titles', str(s['total_titles']),  FG)
-        self._make_card(self.card_frame, 'Total Size',   s['total_size'],          FG)
+        self._make_card(self.card_frame, 'Total Titles', str(s.get('total_titles', len(self.rom_dict))),  FG)
+        self._make_card(self.card_frame, 'Total Size',   s.get('total_size', format_size(sum(parse_size_bytes(v.get('selected',{}).get('size','0')) for v in self.rom_dict.values() if v.get('selected')))), FG)
         self._make_card(self.card_frame, 'Selected ROMs', str(sel_count),          GREEN,  command=lambda: self._filter_tag('selected'))
         self._make_card(self.card_frame, 'Selected Size', format_size(sel_bytes),  GREEN,  command=lambda: self._filter_tag('selected'))
         if excl_dir_set:
@@ -6692,10 +6695,10 @@ class App:
             self._make_card(self.card_frame, 'Locally Owned Size', format_size(owned_bytes),  '#4a9eff',
                             command=lambda: self._filter_tag('locally_owned'))
         if not self.dat_mode:
-            self._make_card(self.card_frame, 'Non-English',      str(s['non_english_titles']), RED,    command=lambda: self._filter_tag('nonenglish'))
-            self._make_card(self.card_frame, 'Non-English Size', s['non_english_size'],        RED,    command=lambda: self._filter_tag('nonenglish'))
-            self._make_card(self.card_frame, 'Non-Game',         str(s['excluded_files']),     YELLOW, command=lambda: self._filter_tag('excluded'))
-            self._make_card(self.card_frame, 'Non-Game Size',    s['excluded_size'],           YELLOW, command=lambda: self._filter_tag('excluded'))
+            self._make_card(self.card_frame, 'Non-English',      str(s.get('non_english_titles', 0)), RED,    command=lambda: self._filter_tag('nonenglish'))
+            self._make_card(self.card_frame, 'Non-English Size', s.get('non_english_size', '0 B'),   RED,    command=lambda: self._filter_tag('nonenglish'))
+            self._make_card(self.card_frame, 'Non-Game',         str(s.get('excluded_files', 0)),     YELLOW, command=lambda: self._filter_tag('excluded'))
+            self._make_card(self.card_frame, 'Non-Game Size',    s.get('excluded_size', '0 B'),       YELLOW, command=lambda: self._filter_tag('excluded'))
         else:
             miss_count = sum(1 for d in self.rom_dict.values()
                              if d.get('_dat_missing') and not d.get('non_english'))
@@ -7578,6 +7581,56 @@ class App:
             messagebox.showerror('Export failed', traceback.format_exc())
 
     # ── Download tab ──────────────────────────────────────────────────────────
+
+    def _build_help(self):
+        f = self.tab_help
+        PAD = 16
+        tk.Label(f, text='Skróty / oznaczenia (po ludzku)', bg=BG, fg=FG, font=FONT_XL).pack(anchor='w', padx=PAD, pady=(PAD, 8))
+        tk.Label(f, text='Jeśli widzisz skrót w nazwie grupy/źródła, tu jest rozwinięcie.', bg=BG, fg=FG2, font=FONT_SM).pack(anchor='w', padx=PAD, pady=(0, 10))
+
+        box = tk.Frame(f, bg=BG)
+        box.pack(fill='both', expand=True, padx=PAD, pady=(0, PAD))
+        txt = tk.Text(box, bg=BG2, fg=FG, font=FONT, relief='flat', borderwidth=8, wrap='word')
+        sb = ttk.Scrollbar(box, orient='vertical', command=txt.yview)
+        txt.configure(yscrollcommand=sb.set)
+        txt.pack(side='left', fill='both', expand=True)
+        sb.pack(side='right', fill='y')
+
+        content = """
+PLATFORMS / KONSOLE
+- PS1 / PSX = PlayStation 1
+- PS2 = PlayStation 2
+- PS3 = PlayStation 3
+- PSP = PlayStation Portable
+- PSVita = PlayStation Vita
+- NDS / DS = Nintendo DS
+- 3DS = Nintendo 3DS
+- GC = GameCube
+- WiiU = Wii U
+- GBA = Game Boy Advance
+- GBC = Game Boy Color
+- GB = Game Boy
+- N64 = Nintendo 64
+- SNES = Super Nintendo
+- NES = Nintendo Entertainment System
+- DC = Dreamcast
+- MD/GEN = Mega Drive / Genesis
+
+ŹRÓDŁA / TRYBY
+- 1G1R = 1 Game 1 ROM (jedna najlepsza wersja gry)
+- DAT / No-Intro / Redump = zestawy danych do dopasowania/weryfikacji ROM-ów
+- Minerva / Myrient = źródło plików (często torrent/aria2c)
+- Archive.org = Internet Archive (źródło plików)
+
+STATUSY KOMPATYBILNOŚCI
+- Perfect/Playable = działa dobrze
+- Ingame = wchodzi do gry, ale mogą być problemy
+- Intro/Menu = uruchamia się częściowo
+- Nothing/Unplayable = nie działa
+- Not found = brak dopasowania w liście kompatybilności
+"""
+        txt.insert('1.0', content.strip() + "\n")
+        txt.config(state='disabled')
 
     def _build_download(self):
         f   = self.tab_download
