@@ -1005,12 +1005,24 @@ _url_fetch_cache: dict = {}  # url+credentials signature → (entries, title)
 _FETCH_CACHE_TTL = 24 * 3600  # 24h disk cache for fetched listings
 
 
+def _cache_base_dir(name: str) -> str:
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
 def _url_cache_path(url: str, access: str = None, secret: str = None) -> str:
     import hashlib
-    cache_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.cache')
-    os.makedirs(cache_dir, exist_ok=True)
+    cache_dir = _cache_base_dir('.cache')
     key = hashlib.sha1(f"{url}\n{access or ''}\n{secret or ''}".encode('utf-8')).hexdigest()
     return os.path.join(cache_dir, f"fetch_{key}.json")
+
+
+def _url_archive_path(url: str, access: str = None, secret: str = None) -> str:
+    import hashlib
+    cache_dir = _cache_base_dir('metadata')
+    key = hashlib.sha1(f"{url}\n{access or ''}\n{secret or ''}".encode('utf-8')).hexdigest()
+    return os.path.join(cache_dir, f"source_{key}.json")
 
 
 def _load_url_cache_disk(url: str, access: str = None, secret: str = None):
@@ -1025,7 +1037,6 @@ def _load_url_cache_disk(url: str, access: str = None, secret: str = None):
         if obj.get('url') != url:
             return None
         entries = obj.get('entries') or []
-        # normalize to tuples for internal use
         norm = []
         for e in entries:
             if isinstance(e, (list, tuple)):
@@ -1041,8 +1052,12 @@ def _save_url_cache_disk(url: str, access: str = None, secret: str = None, resul
     path = _url_cache_path(url, access, secret)
     try:
         entries, page_title = result
+        payload = {'url': url, 'ts': int(time.time()), 'page_title': page_title, 'entries': entries}
         with open(path, 'w', encoding='utf-8') as f:
-            json.dump({'url': url, 'ts': int(time.time()), 'page_title': page_title, 'entries': entries}, f)
+            json.dump(payload, f)
+        # persistent archive (not deleted by "refresh cache")
+        with open(_url_archive_path(url, access, secret), 'w', encoding='utf-8') as f:
+            json.dump(payload, f)
     except Exception:
         pass
 
@@ -1084,7 +1099,7 @@ def fetch_url_cached(url: str, access: str = None, secret: str = None) -> tuple[
     return result
 
 def invalidate_url_cache(url: str = None):
-    """Invalidate the fetch cache for a specific URL or all URLs."""
+    """Invalidate TTL cache (memory + .cache). Keeps persistent metadata/ archive."""
     global _url_fetch_cache
     if url is None:
         _url_fetch_cache = {}
@@ -5935,7 +5950,7 @@ class App:
                 invalidate_url_cache(url)
         self._update_cache_status()
         if hasattr(self, 'setup_status'):
-            self.setup_status.config(text='Cache wyczyszczony. Kliknij GoGet!, aby pobrać świeże dane.')
+            self.setup_status.config(text='Cache tymczasowy wyczyszczony (metadata/ zostaje). Kliknij GoGet!, aby pobrać świeże dane.')
 
     def _goget_or_reset(self):
         if self.btn_analyse.cget('text') == 'GoGet!':
