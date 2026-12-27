@@ -8534,6 +8534,16 @@ class App:
         if hasattr(self, '_gh_token_entry'):
             self._gh_token_entry.focus_set()
 
+    def _save_github_token(self):
+        """Save GitHub token and show confirmation."""
+        self._save_settings()
+        if hasattr(self, 'lbl_compat_status'):
+            has = bool((self.github_token.get() or '').strip())
+            self.lbl_compat_status.config(
+                text='GitHub token saved.' if has else 'GitHub token cleared.',
+                fg=GREEN if has else FG2)
+
+
     # Platform name keywords → compat emulator name (specific first)
     _PLATFORM_TO_EMULATOR = {
         'playstation 3': 'RPCS3 (PS3)',
@@ -8681,7 +8691,9 @@ class App:
                                         font=FONT_SM, insertbackground=FG, relief='flat',
                                         borderwidth=3, show='*', width=5)
         self._gh_token_entry.pack(side='right', padx=(4, 0))
-        self._gh_token_lbl = tk.Label(ctrl, text='GH Token:', bg=BG, fg=FG2, font=FONT_SM)
+        tk.Button(ctrl, text='OK', bg=BG3, fg=FG, font=FONT_SM, relief='flat', padx=6,
+                  command=self._save_github_token).pack(side='right', padx=(4, 0))
+        self._gh_token_lbl = tk.Label(ctrl, text='GH Token (auto-save):', bg=BG, fg=FG2, font=FONT_SM)
         self._gh_token_lbl.pack(side='right', padx=(16, 0))
 
         # ── Legend ────────────────────────────────────────────────────────────
