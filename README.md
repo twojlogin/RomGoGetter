@@ -18,7 +18,7 @@ RomGoGetter started as a 1G1R tool — pick the best regional variant of each ga
 
 ## Installation
 
-### Linux (recommended: bootstrap scripts)
+### Linux
 
 ```
 git clone https://github.com/shokoe/RomGoGetter
@@ -29,7 +29,7 @@ cd RomGoGetter
 ./stop.sh
 ```
 
-### Manual / Windows
+### Windows
 
 ```
 git clone https://github.com/shokoe/RomGoGetter
@@ -38,7 +38,7 @@ pip install -r requirements.txt
 python RomGoGetter_v0.18.pyw
 ```
 
-Currently tested mainly on Windows; Linux helper scripts are included.
+`install.sh`/`start.sh`/`status.sh`/`stop.sh` are Linux helper scripts; on Windows use the manual steps above.
 
 ---
 
