@@ -11,20 +11,34 @@ RomGoGetter started as a 1G1R tool — pick the best regional variant of each ga
 - Python 3.10+
 - tkinter (included with most Python distributions)
 - `aria2c` — required for Minerva/Myrient downloads
-- `cloudscraper` — required for Eden/EmuReady compatibility (`pip install cloudscraper`)
-- `rapidfuzz` — optional but strongly recommended for Top N matching speed (`pip install rapidfuzz`)
+- `cloudscraper` — required for Eden/EmuReady compatibility
+- `rapidfuzz` — optional but strongly recommended for Top N matching speed
 
 ---
 
 ## Installation
 
+### Linux (recommended: bootstrap scripts)
+
 ```
 git clone https://github.com/shokoe/RomGoGetter
 cd RomGoGetter
+./install.sh   # installs system deps (tkinter/aria2), creates .venv, installs pip deps
+./start.sh     # runs in background (logs to logs/app.log)
+./status.sh
+./stop.sh
+```
+
+### Manual / Windows
+
+```
+git clone https://github.com/shokoe/RomGoGetter
+cd RomGoGetter
+pip install -r requirements.txt
 python RomGoGetter_v0.18.pyw
 ```
 
-Currently tested only on Windows.
+Currently tested mainly on Windows; Linux helper scripts are included.
 
 ---
 
