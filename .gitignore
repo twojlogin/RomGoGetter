@@ -24,3 +24,6 @@ downloads/
 
 # persistent metadata archive
 metadata/
+
+# local indexed db
+dane/
