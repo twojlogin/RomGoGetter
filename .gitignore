@@ -15,3 +15,6 @@ RomGoGetter_dat_groups.json
 # python
 __pycache__/
 *.pyc
+
+# fetch cache
+.cache/

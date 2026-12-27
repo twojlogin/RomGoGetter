@@ -970,6 +970,50 @@ _TITLE_ALIASES = {
 
 # ── Global URL fetch cache ────────────────────────────────────────────────────
 _url_fetch_cache: dict = {}  # url+credentials signature → (entries, title)
+_FETCH_CACHE_TTL = 24 * 3600  # 24h disk cache for fetched listings
+
+
+def _url_cache_path(url: str, access: str = None, secret: str = None) -> str:
+    import hashlib
+    cache_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.cache')
+    os.makedirs(cache_dir, exist_ok=True)
+    key = hashlib.sha1(f"{url}\n{access or ''}\n{secret or ''}".encode('utf-8')).hexdigest()
+    return os.path.join(cache_dir, f"fetch_{key}.json")
+
+
+def _load_url_cache_disk(url: str, access: str = None, secret: str = None):
+    path = _url_cache_path(url, access, secret)
+    try:
+        if not os.path.exists(path):
+            return None
+        if (time.time() - os.path.getmtime(path)) > _FETCH_CACHE_TTL:
+            return None
+        with open(path, 'r', encoding='utf-8') as f:
+            obj = json.load(f)
+        if obj.get('url') != url:
+            return None
+        entries = obj.get('entries') or []
+        # normalize to tuples for internal use
+        norm = []
+        for e in entries:
+            if isinstance(e, (list, tuple)):
+                norm.append(tuple(e))
+        return (norm, obj.get('page_title'))
+    except Exception:
+        return None
+
+
+def _save_url_cache_disk(url: str, access: str = None, secret: str = None, result=None):
+    if not result:
+        return
+    path = _url_cache_path(url, access, secret)
+    try:
+        entries, page_title = result
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump({'url': url, 'ts': int(time.time()), 'page_title': page_title, 'entries': entries}, f)
+    except Exception:
+        pass
+
 
 def _fetch_html_cached(url: str, headers: dict = None) -> str:
     """Fetch a URL and cache the raw HTML/text response by URL."""
@@ -983,10 +1027,16 @@ def _fetch_html_cached(url: str, headers: dict = None) -> str:
     return html
 
 def fetch_url_cached(url: str, access: str = None, secret: str = None) -> tuple[list, str | None]:
-    """Fetch file listing for a URL, using an in-memory cache keyed by URL+credentials."""
+    """Fetch file listing for a URL, using memory + local disk cache."""
     sig = (url, access, secret)
     if sig in _url_fetch_cache:
         return _url_fetch_cache[sig]
+
+    disk = _load_url_cache_disk(url, access, secret)
+    if disk is not None:
+        _url_fetch_cache[sig] = disk
+        return disk
+
     if is_lolroms_url(url):
         result = fetch_lolroms_filenames(url)
     elif is_minerva_url(url):
@@ -996,6 +1046,7 @@ def fetch_url_cached(url: str, access: str = None, secret: str = None) -> tuple[
     else:
         result = fetch_archive_filenames(url, access, secret)
     _url_fetch_cache[sig] = result
+    _save_url_cache_disk(url, access, secret, result)
     return result
 
 def invalidate_url_cache(url: str = None):
@@ -1003,8 +1054,21 @@ def invalidate_url_cache(url: str = None):
     global _url_fetch_cache
     if url is None:
         _url_fetch_cache = {}
+        cache_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.cache')
+        try:
+            if os.path.isdir(cache_dir):
+                for fn in os.listdir(cache_dir):
+                    if fn.startswith('fetch_') and fn.endswith('.json'):
+                        try: os.remove(os.path.join(cache_dir, fn))
+                        except Exception: pass
+        except Exception:
+            pass
     else:
         _url_fetch_cache = {k: v for k, v in _url_fetch_cache.items() if k[0] != url}
+        try:
+            os.remove(_url_cache_path(url))
+        except Exception:
+            pass
 
 
 def fetch_lolroms_filenames(url: str) -> tuple[list, str | None]:
