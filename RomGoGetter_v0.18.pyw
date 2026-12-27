@@ -930,12 +930,22 @@ def make_subset_torrent(torrent_data: bytes, selected_filenames: set) -> bytes:
 
 
 def find_aria2c() -> str | None:
-    """Find aria2c.exe — bundled next to the .pyw, or on PATH."""
-    bundled = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'aria2c.exe')
-    if os.path.exists(bundled):
-        return bundled
+    """Find aria2c binary — system PATH preferred on Linux, bundled exe on Windows."""
     import shutil
-    return shutil.which('aria2c') or shutil.which('aria2c.exe')
+    base = os.path.dirname(os.path.abspath(__file__))
+    if sys.platform.startswith('win'):
+        bundled = os.path.join(base, 'aria2c.exe')
+        if os.path.exists(bundled):
+            return bundled
+        return shutil.which('aria2c') or shutil.which('aria2c.exe')
+    # Linux/macOS: prefer system binary; ignore bundled Windows exe.
+    found = shutil.which('aria2c')
+    if found:
+        return found
+    bundled = os.path.join(base, 'aria2c')
+    if os.path.exists(bundled) and os.access(bundled, os.X_OK):
+        return bundled
+    return None
 
 def torrent_file_id_map(torrent_data: bytes) -> dict:
     """Parse v1 torrent. Returns {key: (file_index_1based, full_path, length)}.
@@ -1332,8 +1342,15 @@ def fetch_lolroms_filenames(url: str) -> tuple[list, str | None]:
 
 def get_remote_headers(url: str, headers: dict) -> dict:
     try:
-        req = urllib.request.Request(url, headers=headers, method='HEAD')
-        with urllib.request.urlopen(req) as resp:
+        from urllib.parse import urlparse as _urlparse
+        p = _urlparse(url)
+        scheme = (p.scheme or '').lower()
+        if scheme not in ('http', 'https'):
+            return {}
+        if _is_blocked_host(p.hostname or ''):
+            return {}
+        req = urllib.request.Request(url, headers=headers or {'User-Agent': 'Mozilla/5.0'}, method='HEAD')
+        with urllib.request.urlopen(req, timeout=15) as resp:
             return {k.lower(): v for k, v in resp.headers.items()}
     except Exception:
         return {}
@@ -7094,8 +7111,10 @@ class App:
         # Verify aria2c
         aria2c = find_aria2c()
         if not aria2c:
-            messagebox.showerror('aria2c not found',
-                'aria2c.exe not found.\nPlace aria2c.exe next to RomGoGetter or install it on PATH.')
+            msg = ('aria2c not found.\nInstall aria2 (e.g. sudo apt install aria2) or place aria2 on PATH.'
+                   if not sys.platform.startswith('win')
+                   else 'aria2c.exe not found.\nPlace aria2c.exe next to RomGoGetter or install it on PATH.')
+            messagebox.showerror('aria2c not found', msg)
             return
 
         urls = [u.strip() for u in self.url_text.get('1.0', 'end').splitlines() if u.strip()]
@@ -8091,7 +8110,6 @@ STATUSY KOMPATYBILNOŚCI
                        size_cache=None, size_lock=None, dest_dir=''):
         tmp_path   = dest_path + '.part'
         bad_path   = dest_path + '.bad'
-        resume_pos = os.path.getsize(tmp_path) if os.path.exists(tmp_path) else 0
 
         # ── Local source file — copy directly ────────────────────────────────
         if url.startswith('local://'):
@@ -8167,6 +8185,7 @@ STATUSY KOMPATYBILNOŚCI
                     self._debug(f"local source error [{fname}]: {ex}")
 
         for attempt in range(1, max_retries + 1):
+            resume_pos = os.path.getsize(tmp_path) if os.path.exists(tmp_path) else 0
             cancel_event = threading.Event()
             current_resp = [None]
             self._debug(f"[slot {slot}] attempt {attempt}: {url}")
@@ -8199,7 +8218,19 @@ STATUSY KOMPATYBILNOŚCI
                     self._debug(f"[slot {slot}] HTTP {resp.status} "
                                 f"content-length={cl or '?'}")
                     content_length = int(cl) if cl else 0
-                    total      = expected_size or content_length
+                    # If we requested a range but server ignored it, restart from scratch.
+                    if resume_pos > 0 and getattr(resp, 'status', 200) == 200:
+                        self._debug(f"[slot {slot}] server ignored Range, restarting download: {fname}")
+                        resume_pos = 0
+                    if resume_pos > 0 and getattr(resp, 'status', 200) == 416:
+                        # Range not satisfiable — drop partial and retry cleanly.
+                        try:
+                            if os.path.exists(tmp_path):
+                                os.remove(tmp_path)
+                        except Exception:
+                            pass
+                        raise IOError("Range not satisfiable (416), restart needed")
+                    total      = expected_size or (content_length + resume_pos if resume_pos > 0 else content_length)
                     downloaded = resume_pos
                     mode       = 'ab' if resume_pos > 0 else 'wb'
                     with open(tmp_path, mode) as fh:

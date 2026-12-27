@@ -27,3 +27,7 @@ metadata/
 
 # local indexed db
 dane/
+
+# bundled binaries
+aria2c.exe
+aria2c

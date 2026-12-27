@@ -107,7 +107,7 @@ python RomGoGetter_v0.18.pyw
 ### Minerva/Myrient
 
 1. Paste a Minerva browse URL
-2. This uses the bundled `aria2c.exe`
+2. This uses `aria2c` (system `aria2` on Linux, or `aria2c.exe` on Windows if placed next to the app)
 3. A torrent warning banner is shown as a reminder to seed via a proper torrent client
 
 ---
@@ -188,7 +188,7 @@ A title is shown as **Missing** (red `✗`) when it was matched to a ROM in the 
 
 ```
 RomGoGetter_v0.18.pyw        # main script
-aria2c.exe                   # required for Minerva downloads (Windows)
+aria2c / aria2c.exe          # required for Minerva downloads (Linux: install aria2; Windows: place aria2c.exe next to app)
 RomGoGetter_settings.json    # auto-created, persists all settings
 RomGoGetter_groups.json      # auto-created, persists URL groups
 RomGoGetter_dat_groups.json  # auto-created, persists DAT groups
