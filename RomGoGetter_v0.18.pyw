@@ -2425,6 +2425,13 @@ class App:
                   command=self._goget_or_reset)
         self.btn_analyse.pack(pady=PAD)
 
+        cache_row = tk.Frame(f, bg=BG)
+        cache_row.pack(pady=(0, 4))
+        self.cache_status = tk.Label(cache_row, text='', bg=BG, fg=FG2, font=FONT_SM)
+        self.cache_status.pack(side='left', padx=(0, 8))
+        tk.Button(cache_row, text='Odśwież cache', bg=BG3, fg=FG, font=FONT_SM,
+                  relief='flat', padx=8, command=self._refresh_cache).pack(side='left')
+
         self.setup_status = tk.Label(f, text='', bg=BG, fg=FG2, font=FONT_SM)
         self.setup_status.pack()
 
@@ -2438,9 +2445,11 @@ class App:
         # shown/hidden by _update_donate for Minerva sources only
         def _on_url_change(e):
             self._update_donate()
+            self._update_cache_status()
             self.url_text.edit_modified(False)
         self.url_text.bind('<<Modified>>', _on_url_change)
         self.root.after(0, self._update_donate)  # set initial S3 frame visibility
+        self.root.after(100, self._update_cache_status)
 
     # ── Setup tab handlers ────────────────────────────────────────────────────
 
@@ -5790,6 +5799,42 @@ class App:
                                command=lambda: __import__('webbrowser').open(url))
 
 
+
+    def _cache_age_text(self):
+        urls = [u for u in self.get_urls() if u and not is_minerva_url(u)]
+        if not urls:
+            return 'Cache: brak lokalnych danych'
+        ages = []
+        now = time.time()
+        for url in urls:
+            path = _url_cache_path(url, self.s3_access.get().strip() or None, self.s3_secret.get().strip() or None)
+            if os.path.exists(path):
+                ages.append(now - os.path.getmtime(path))
+        if not ages:
+            return f'Cache: brak (dla {len(urls)} URL)'
+        age = min(ages)
+        if age < 60: s = f'{int(age)} s'
+        elif age < 3600: s = f'{int(age/60)} min'
+        else: s = f'{age/3600:.1f} h'
+        return f'Cache: {s} temu ({len(ages)}/{len(urls)} URL)'
+
+    def _update_cache_status(self):
+        if hasattr(self, 'cache_status'):
+            try:
+                self.cache_status.config(text=self._cache_age_text())
+            except Exception:
+                pass
+
+    def _refresh_cache(self):
+        urls = [u for u in self.get_urls() if u]
+        if not urls:
+            invalidate_url_cache()
+        else:
+            for url in urls:
+                invalidate_url_cache(url)
+        self._update_cache_status()
+        if hasattr(self, 'setup_status'):
+            self.setup_status.config(text='Cache wyczyszczony. Kliknij GoGet!, aby pobrać świeże dane.')
 
     def _goget_or_reset(self):
         if self.btn_analyse.cget('text') == 'GoGet!':
