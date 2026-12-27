@@ -8470,23 +8470,29 @@ class App:
         if hasattr(self, '_gh_token_entry'):
             self._gh_token_entry.focus_set()
 
-    # Platform name keywords → compat emulator name
+    # Platform name keywords → compat emulator name (specific first)
     _PLATFORM_TO_EMULATOR = {
         'playstation 3': 'RPCS3 (PS3)',
+        'ps3': 'RPCS3 (PS3)',
         'playstation 2': 'PCSX2 (PS2)',
+        'ps2': 'PCSX2 (PS2)',
         'playstation vita': 'Vita3K (PS Vita)',
+        'ps vita': 'Vita3K (PS Vita)',
+        'psvita': 'Vita3K (PS Vita)',
+        'vita': 'Vita3K (PS Vita)',
         'playstation portable': 'PPSSPP (PSP)',
         'psp': 'PPSSPP (PSP)',
         'nintendo switch': 'Eden (Switch)',
-        'nintendo 3ds': 'Azahar (3DS)',
-        'nintendo wii u': 'CEMU (Wii U)',
-        'xbox 360': 'Xenia (Xbox 360)',
-        'ps3': 'RPCS3 (PS3)',
-        'ps2': 'PCSX2 (PS2)',
-        'psvita': 'Vita3K (PS Vita)',
         'switch': 'Eden (Switch)',
+        'nintendo 3ds': 'Azahar (3DS)',
         '3ds': 'Azahar (3DS)',
+        'nintendo wii u': 'CEMU (Wii U)',
         'wii u': 'CEMU (Wii U)',
+        'wiiu': 'CEMU (Wii U)',
+        'xbox 360': 'Xenia (Xbox 360)',
+        'x360': 'Xenia (Xbox 360)',
+        'teknoparrot': 'TeknoParrot (Arcade)',
+        'arcade': 'TeknoParrot (Arcade)',
     }
 
     def _auto_set_compat_emulator(self, platform_name: str):
