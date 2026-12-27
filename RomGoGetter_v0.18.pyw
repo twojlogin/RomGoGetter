@@ -467,6 +467,20 @@ except Exception:
     pass
 
 
+_HTTP_LAST_BY_HOST: dict[str, float] = {}
+
+
+def _http_throttle(url: str, min_delay: float = 1.0):
+    from urllib.parse import urlparse as _urlparse
+    host = (_urlparse(url).hostname or '').lower()
+    now = time.time()
+    last = _HTTP_LAST_BY_HOST.get(host, 0.0)
+    wait = min_delay - (now - last)
+    if wait > 0:
+        time.sleep(wait)
+    _HTTP_LAST_BY_HOST[host] = time.time()
+
+
 def make_headers(access: str = None, secret: str = None) -> dict:
     h = {'User-Agent': 'Mozilla/5.0'}
     if access and secret:
@@ -474,7 +488,7 @@ def make_headers(access: str = None, secret: str = None) -> dict:
     return h
 
 
-def fetch_page(url: str, access: str = None, secret: str = None) -> str:
+def http_fetch_bytes(url: str, headers: dict = None, timeout: int = 30, retries: int = 3) -> bytes:
     from urllib.parse import urlparse as _urlparse
     p = _urlparse(url)
     scheme = (p.scheme or '').lower()
@@ -482,9 +496,35 @@ def fetch_page(url: str, access: str = None, secret: str = None) -> str:
         raise ValueError(f"Unsupported URL scheme: {scheme!r}")
     if _is_blocked_host(p.hostname or ''):
         raise ValueError(f"Blocked local/private host: {p.hostname!r}")
-    req = urllib.request.Request(url, headers=make_headers(access, secret))
-    with urllib.request.urlopen(req) as r:
-        return r.read().decode('utf-8', errors='replace')
+    last_err = None
+    for attempt in range(retries):
+        _http_throttle(url)
+        req = urllib.request.Request(url, headers=headers or {'User-Agent': 'Mozilla/5.0'})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            last_err = e
+            if e.code in (429, 500, 502, 503, 504) and attempt < retries - 1:
+                ra = e.headers.get('Retry-After')
+                delay = int(ra) if ra and str(ra).isdigit() else (2 * (2 ** attempt))
+                time.sleep(min(delay, 30))
+                continue
+            raise
+        except Exception as e:
+            last_err = e
+            if attempt < retries - 1:
+                time.sleep(1 * (2 ** attempt))
+                continue
+            raise
+    if last_err:
+        raise last_err
+    return b''
+
+
+def fetch_page(url: str, access: str = None, secret: str = None) -> str:
+    data = http_fetch_bytes(url, headers=make_headers(access, secret), timeout=30, retries=3)
+    return data.decode('utf-8', errors='replace')
 
 
 def extract_page_title(html_content: str) -> str | None:
@@ -1067,9 +1107,7 @@ def _fetch_html_cached(url: str, headers: dict = None) -> str:
     sig = ('html', url)
     if sig in _url_fetch_cache:
         return _url_fetch_cache[sig][0]
-    req = urllib.request.Request(url, headers=headers or {'User-Agent': 'Mozilla/5.0'})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        html = r.read().decode('utf-8', errors='replace')
+    html = http_fetch_bytes(url, headers=headers or {'User-Agent': 'Mozilla/5.0'}, timeout=30, retries=3).decode('utf-8', errors='replace')
     _url_fetch_cache[sig] = (html, None)
     return html
 
@@ -1130,12 +1168,10 @@ def fetch_lolroms_rss_filenames(url: str) -> tuple[list, str | None]:
     if _is_blocked_host(purl.hostname or ''):
         raise ValueError(f"Blocked local/private host: {purl.hostname!r}")
 
-    req = urllib.request.Request(url, headers={
+    data = http_fetch_bytes(url, headers={
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         'Accept': 'application/rss+xml, application/xml;q=0.9, */*;q=0.8',
-    })
-    with urllib.request.urlopen(req, timeout=30) as r:
-        data = r.read()
+    }, timeout=30, retries=3)
     try:
         root = ET.fromstring(data)
     except Exception as e:
@@ -1197,9 +1233,7 @@ def fetch_lolroms_filenames(url: str) -> tuple[list, str | None]:
         'Accept-Language': 'en-US,en;q=0.9',
         'Referer':         'https://lolroms.com/',
     }
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        content = r.read().decode('utf-8', errors='replace')
+    content = http_fetch_bytes(url, headers=headers, timeout=30, retries=3).decode('utf-8', errors='replace')
 
     # Page title from <h1> or derive from URL path
     h1 = re.search(r'<h1[^>]*>(.*?)</h1>', content, re.IGNORECASE | re.DOTALL)
