@@ -8557,7 +8557,7 @@ class App:
         ctrl = tk.Frame(f, bg=BG)
         ctrl.pack(fill='x', padx=PAD, pady=(PAD, 4))
 
-        tk.Label(ctrl, text='Emulator:', bg=BG, fg=FG2, font=FONT_SM).pack(side='left')
+        tk.Label(ctrl, text='Emulator (dla jakiej konsoli):', bg=BG, fg=FG2, font=FONT_SM).pack(side='left')
         self.compat_source = tk.StringVar(value=sorted(COMPAT_SOURCES.keys())[0])
         ttk.Combobox(ctrl, textvariable=self.compat_source,
                      values=sorted(COMPAT_SOURCES.keys()),
