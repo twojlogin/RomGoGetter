@@ -2,6 +2,15 @@
 # Stop RomGoGetter.
 set -Eeuo pipefail
 
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  cat <<'H'
+Użycie: ./stop.sh
+
+Zatrzymuje uruchomioną instancję RomGoGetter.
+H
+  exit 0
+fi
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 

@@ -2,6 +2,17 @@
 # Start RomGoGetter (GUI) w tle.
 set -Eeuo pipefail
 
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  cat <<'H'
+Użycie: ./start.sh [argumenty]
+
+Uruchamia RomGoGetter w tle (log: logs/app.log, PID: .romgogetter.lock).
+Sprawdź status: ./status.sh
+Zatrzymaj:      ./stop.sh
+H
+  exit 0
+fi
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 

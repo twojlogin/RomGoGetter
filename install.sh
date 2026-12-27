@@ -2,6 +2,16 @@
 # Instalacja/przygotowanie środowiska dla RomGoGetter.
 set -Eeuo pipefail
 
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  cat <<'H'
+Użycie: ./install.sh
+
+Instaluje zależności systemowe (tkinter, aria2), tworzy .venv i instaluje pakiety z requirements.txt.
+Po instalacji uruchom: ./start.sh
+H
+  exit 0
+fi
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
